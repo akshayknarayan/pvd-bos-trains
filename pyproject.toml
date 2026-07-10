@@ -1,0 +1,11 @@
+[project]
+name = "pvd-bos-trains"
+version = "0.1.0"
+description = "Monitor MBTA and Amtrak schedules/delays between Providence and Boston"
+requires-python = ">=3.11"
+dependencies = [
+    "requests>=2.31",
+]
+
+[tool.uv]
+package = false
