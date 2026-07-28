@@ -2,32 +2,14 @@
 
 ## Goal
 
-Monitor schedules and real-time delays for trains between Providence, RI (PVD)
-and Boston, MA (BOS / South Station), across the three services that run this
-corridor:
+Monitor schedules and real-time delays for trains between Providence, RI (PVD) and Boston, MA (BOS / South Station), across the three services that run this corridor:
 
 1. **MBTA Commuter Rail — Providence/Stoughton Line**
 2. **Amtrak Northeast Regional**
 3. **Amtrak Acela**
 
-The driving question: **when a northbound Amtrak train (Regional or Acela) is
-running late, would a traveler have been better off catching an earlier MBTA
-Commuter Rail train instead?** The project should produce enough historical
-+ real-time data to answer that decision question quantitatively, and
-eventually to answer it live ("right now, should I wait for my Acela or hop
-the MBTA train that's boarding?").
-
-## Corridor scope
-
-- Primary station pair: **Providence Station (PVD)** → **Boston South
-  Station (BOS)**.
-- Northbound direction is the focus (PVD → BOS), since that's the direction
-  named in the question, but the collector should capture both directions —
-  southbound delay patterns are useful context and cost nothing extra to
-  store.
-- Intermediate stops (e.g. Route 128, Back Bay) are worth recording when
-  available since they give an earlier read on whether a train is running
-  late before it reaches Boston.
+The driving question: **when a northbound Amtrak train (Regional or Acela) is running late, would a traveler have been better off catching an earlier MBTA Commuter Rail train instead?** The project should produce enough historical
++ real-time data to answer that decision question quantitatively, and eventually to answer it live ("right now, should I wait for my Acela or hop the MBTA train that's boarding?").
 
 ## Data sources
 
@@ -36,9 +18,6 @@ the MBTA train that's boarding?").
 | MBTA Commuter Rail | [MBTA V3 API](https://www.mbta.com/developers/v3-api) (`/predictions`, `/schedules`, `/trips`, `/vehicles`) | Official, free. JSON:API format. 20 req/min without a key, 1,000 req/min with a free registered key. Also exposes a GTFS-Realtime feed (TripUpdates/VehiclePositions/Alerts) if we'd rather poll protobuf directly. |
 | Amtrak (Northeast Regional & Acela) | [Amtraker v3 API](https://github.com/piemadd/amtrak) (`https://api-v3.amtraker.com/v3/trains`, `/v3/stations`) | Unofficial, free, no auth. Community-maintained, derived from Amtrak's own tracking data. Returns per-train station-by-station scheduled vs. estimated/actual arrival & departure times, which is exactly the delay signal we need. |
 | Amtrak (fallback/cross-check) | [TransitDocs](https://asm.transitdocs.com/) or [RailRat](https://railrat.net/) | Backups in case Amtraker has an outage or gets deprecated; useful for spot-checking data quality. |
-
-No scraping of Amtrak.com itself is planned — the unofficial APIs above already
-expose structured JSON.
 
 ## Data to collect
 
@@ -92,26 +71,6 @@ what the delay turned out to be in hindsight.
    delay profiles likely differ (Acela is often prioritized/faster when
    on time, but may have different disruption patterns).
 
-## Tech stack (proposed)
-
-- Python 3 for the poller and analysis (`requests`/`httpx`, `sqlite3`, `polars` for analysis, `plotnine` for charts)
-- SQLite for storage
-- Cron (or `systemd` timer) for scheduling the poller
-- Jupyter notebook or plain scripts for the delay analysis once enough data has accumulated
-
-## Open questions / assumptions
-
-- How much historical data is "enough"? Recommend collecting for at least a
-  few weeks to get a reasonable sample across weekday/weekend and seasonal
-  effects.
-- Need to confirm exact MBTA `stop_id`s for Providence Station and South
-  Station on the Providence/Stoughton Line, and the Amtraker `station id`
-  for Providence Station (`PVD`) and Boston South Station (`BOS`).
-- Decision-point definition (how far before departure a rider is assumed to
-  be deciding) is a modeling choice that affects results — worth stating
-  explicitly and maybe testing a couple of variants (e.g. 15 min vs. 30 min
-  before scheduled Amtrak departure).
-
 ## Dashboard
 
 `python3 -m poller.dashboard` reads `trains.db` and writes a self-contained
@@ -123,17 +82,3 @@ toggle between the 15-minute and 30-minute decision-point variants. Re-run
 it any time to refresh against the latest data; `poller/analysis.py` has the
 underlying aggregation logic and `poller/dashboard_template.html` the
 charts.
-
-## Next steps
-
-1. Register an MBTA API key (optional but recommended for higher rate limits).
-2. ~~Write the poller script and confirm it can pull live data for both MBTA
-   and Amtrak for the PVD↔BOS segment.~~ Done.
-3. ~~Set up SQLite schema and get the poller running on a schedule.~~ Done.
-4. ~~Let data accumulate; build the delay-analysis notebook once a few weeks
-   of data exist.~~ Done -- see Dashboard above, covering ~3 weeks of data
-   (with gaps) as of this writing.
-5. Keep the poller running to fill in gaps and extend coverage across more
-   weeks/seasons; revisit the decision-point definition (currently 15 vs.
-   30 min before scheduled Amtrak departure) once there's enough data to
-   test finer-grained variants.
