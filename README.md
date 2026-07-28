@@ -112,11 +112,28 @@ what the delay turned out to be in hindsight.
   explicitly and maybe testing a couple of variants (e.g. 15 min vs. 30 min
   before scheduled Amtrak departure).
 
+## Dashboard
+
+`python3 -m poller.dashboard` reads `trains.db` and writes a self-contained
+`dashboard.html` (embedded data, no external dependencies, no server needed
+-- just open it in a browser). It covers both parts of the analysis
+approach above: delay characterization (by service, corridor station, time
+of day, weekday/weekend) and the Amtrak-vs-MBTA decision simulation, with a
+toggle between the 15-minute and 30-minute decision-point variants. Re-run
+it any time to refresh against the latest data; `poller/analysis.py` has the
+underlying aggregation logic and `poller/dashboard_template.html` the
+charts.
+
 ## Next steps
 
 1. Register an MBTA API key (optional but recommended for higher rate limits).
-2. Write the poller script and confirm it can pull live data for both MBTA
-   and Amtrak for the PVD↔BOS segment.
-3. Set up SQLite schema and get the poller running on a schedule.
-4. Let data accumulate; build the delay-analysis notebook once a few weeks
-   of data exist.
+2. ~~Write the poller script and confirm it can pull live data for both MBTA
+   and Amtrak for the PVD↔BOS segment.~~ Done.
+3. ~~Set up SQLite schema and get the poller running on a schedule.~~ Done.
+4. ~~Let data accumulate; build the delay-analysis notebook once a few weeks
+   of data exist.~~ Done -- see Dashboard above, covering ~3 weeks of data
+   (with gaps) as of this writing.
+5. Keep the poller running to fill in gaps and extend coverage across more
+   weeks/seasons; revisit the decision-point definition (currently 15 vs.
+   30 min before scheduled Amtrak departure) once there's enough data to
+   test finer-grained variants.
